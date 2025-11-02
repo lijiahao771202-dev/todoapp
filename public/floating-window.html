@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>任务悬浮窗</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
+      background-color: rgba(255, 255, 255, 0.9);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border-radius: 12px;
+      overflow: hidden;
+      user-select: none;
+      -webkit-user-select: none;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    
+    .drag-area {
+      height: 40px;
+      background-color: rgba(240, 240, 240, 0.8);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: move;
+      -webkit-app-region: drag;
+    }
+    
+    .drag-area h3 {
+      margin: 0;
+      font-size: 14px;
+      color: #666;
+      font-weight: 500;
+    }
+    
+    .content {
+      flex: 1;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+      -webkit-app-region: no-drag;
+    }
+    
+    .task-container {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      width: 100%;
+    }
+    
+    .task-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 10px;
+      border-radius: 8px;
+      background-color: rgba(255, 255, 255, 0.5);
+      transition: background-color 0.2s;
+    }
+    
+    .task-item:hover {
+      background-color: rgba(240, 240, 240, 0.5);
+    }
+    
+    .task-checkbox {
+      margin-top: 2px;
+    }
+    
+    .task-content {
+      flex: 1;
+    }
+    
+    .task-title {
+      font-size: 16px;
+      font-weight: 500;
+      color: #333;
+      margin: 0;
+    }
+    
+    .task-title.completed {
+      text-decoration: line-through;
+      color: #999;
+    }
+    
+    .task-time {
+      font-size: 12px;
+      color: #666;
+      margin-top: 2px;
+    }
+    
+    .close-button {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background-color: rgba(255, 0, 0, 0.1);
+      color: #ff3b30;
+      border: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 16px;
+      -webkit-app-region: no-drag;
+      transition: background-color 0.2s;
+    }
+    
+    .close-button:hover {
+      background-color: rgba(255, 0, 0, 0.2);
+    }
+    
+    .loading {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100%;
+      gap: 10px;
+      color: #666;
+    }
+    
+    .error {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100%;
+      gap: 10px;
+      color: #ff3b30;
+      text-align: center;
+      padding: 20px;
+    }
+    
+    .retry-button {
+      padding: 8px 16px;
+      background: #3b82f6;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 14px;
+      margin-top: 10px;
+      transition: background 0.2s;
+    }
+    
+    .retry-button:hover {
+      background: #2563eb;
+    }
+    
+    @media (max-width: 300px) {
+      .content {
+        padding: 15px;
+      }
+      
+      .task-title {
+        font-size: 14px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="drag-area">
+    <h3>任务详情</h3>
+  </div>
+  <button class="close-button" id="closeButton">&times;</button>
+  <div class="content">
+    <div id="loadingIndicator" class="loading">
+      <div>加载中...</div>
+    </div>
+    <div id="taskContainer" class="task-container" style="display: none;">
+      <!-- 任务内容将通过JavaScript动态填充 -->
+    </div>
+    <div id="errorContainer" class="error" style="display: none;">
+      <div>无法加载任务数据</div>
+      <div id="errorMessage"></div>
+      <button id="retryButton" class="retry-button">重试</button>
+    </div>
+  </div>
+
+  <script>
+    // 从URL获取任务ID
+    const urlParams = new URLSearchParams(window.location.search);
+    const taskId = urlParams.get('taskId');
+    
+    console.log('悬浮窗加载，任务ID:', taskId);
+    
+    // 如果没有任务ID，显示错误
+    if (!taskId) {
+      document.getElementById('loadingIndicator').style.display = 'none';
+      document.getElementById('errorContainer').style.display = 'flex';
+      document.getElementById('errorMessage').textContent = '任务ID缺失';
+      return;
+    }
+    
+    // 设置窗口拖动区域
+    document.querySelector('.drag-area').addEventListener('mousedown', (e) => {
+      window.electronAPI.startDragWindow();
+    });
+    
+    // 关闭按钮事件
+    document.getElementById('closeButton').addEventListener('click', () => {
+      window.electronAPI.closeFloatingWindow();
+    });
+    
+    // 处理任务数据
+    const handleTaskData = (taskData) => {
+      console.log('收到任务数据:', taskData);
+      
+      if (!taskData) {
+        showError('任务数据为空');
+        return;
+      }
+      
+      const taskContainer = document.getElementById('taskContainer');
+      taskContainer.innerHTML = '';
+      
+      // 创建任务项
+      const taskItem = document.createElement('div');
+      taskItem.className = 'task-item';
+      
+      // 创建复选框
+      const checkbox = document.createElement('input');
+      checkbox.type = 'checkbox';
+      checkbox.className = 'task-checkbox';
+      checkbox.checked = taskData.completed || false;
+      checkbox.addEventListener('change', () => {
+        handleTaskCompleteToggle();
+      });
+      
+      // 创建任务内容
+      const taskContent = document.createElement('div');
+      taskContent.className = 'task-content';
+      
+      // 创建任务标题
+      const taskTitle = document.createElement('h4');
+      taskTitle.className = `task-title ${taskData.completed ? 'completed' : ''}`;
+      taskTitle.textContent = taskData.title || '无标题任务';
+      
+      // 创建任务时间
+      const taskTime = document.createElement('div');
+      taskTime.className = 'task-time';
+      const timestamp = taskData.timestamp || Date.now();
+      const date = new Date(timestamp);
+      taskTime.textContent = date.toLocaleString('zh-CN');
+      
+      // 组装任务内容
+      taskContent.appendChild(taskTitle);
+      taskContent.appendChild(taskTime);
+      
+      // 组装任务项
+      taskItem.appendChild(checkbox);
+      taskItem.appendChild(taskContent);
+      
+      // 添加到容器
+      taskContainer.appendChild(taskItem);
+      
+      // 显示任务容器，隐藏加载状态
+      document.getElementById('loadingIndicator').style.display = 'none';
+      taskContainer.style.display = 'flex';
+    };
+    
+    // 处理任务完成状态切换
+    const handleTaskCompleteToggle = async () => {
+      try {
+        await window.electronAPI.toggleTaskComplete(taskId);
+        console.log('任务完成状态已切换');
+        // 刷新任务数据
+        fetchTaskData();
+      } catch (error) {
+        console.error('切换任务完成状态失败:', error);
+        showError('切换任务状态失败');
+      }
+    };
+    
+    // 显示错误
+    const showError = (message) => {
+      document.getElementById('loadingIndicator').style.display = 'none';
+      document.getElementById('taskContainer').style.display = 'none';
+      document.getElementById('errorContainer').style.display = 'flex';
+      document.getElementById('errorMessage').textContent = message;
+    };
+    
+    // 重试按钮事件
+    document.getElementById('retryButton').addEventListener('click', () => {
+      document.getElementById('errorContainer').style.display = 'none';
+      document.getElementById('loadingIndicator').style.display = 'flex';
+      fetchTaskData();
+    });
+    
+    // 获取任务数据
+    const fetchTaskData = async () => {
+      try {
+        console.log('请求任务数据，任务ID:', taskId);
+        
+        // 显示加载状态
+        document.getElementById('loadingIndicator').style.display = 'flex';
+        document.getElementById('taskContainer').style.display = 'none';
+        document.getElementById('errorContainer').style.display = 'none';
+        
+        // 生成唯一的请求ID
+        const requestId = `req_${taskId}_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+        console.log('生成的请求ID:', requestId);
+        
+        // 方案1：使用新的request-task-data事件（带requestId）
+        try {
+          if (window.electronAPI && typeof window.electronAPI.send === 'function') {
+            console.log('使用send方法发送request-task-data事件');
+            window.electronAPI.send('request-task-data', { taskId, requestId });
+          }
+        } catch (sendError) {
+          console.warn('send方法调用失败:', sendError);
+        }
+        
+        // 方案2：使用直接的事件发送（带requestId）
+        try {
+          if (window.electronAPI && typeof window.electronAPI.send === 'function') {
+            console.log('使用send方法发送get-task-data事件');
+            window.electronAPI.send('get-task-data', { taskId, requestId });
+          }
+        } catch (sendError) {
+          console.warn('send方法调用失败:', sendError);
+        }
+        
+        // 方案3：尝试使用getTaskData方法（优先使用，因为可以立即返回）
+        if (window.electronAPI && typeof window.electronAPI.getTaskData === 'function') {
+          try {
+            console.log('尝试直接调用getTaskData方法');
+            const result = await window.electronAPI.getTaskData(taskId);
+            console.log('getTaskData方法结果:', result);
+            
+            // 处理直接返回的结果
+            if (result?.success === false) {
+              showError(result.error || '获取任务数据失败');
+            } else if (result?.success && result.taskData) {
+              handleTaskData(result.taskData);
+            } else if (result) {
+              if (typeof result === 'object' && (result.id || result.title)) {
+                handleTaskData(result);
+              } else {
+                showError('获取到的数据格式不正确');
+              }
+            } else {
+              // 继续等待事件响应，不显示错误
+              console.warn('getTaskData返回空，但仍在等待事件响应');
+            }
+          } catch (apiError) {
+            console.warn('getTaskData方法调用异常:', apiError);
+            // 不立即显示错误，继续等待事件响应
+          }
+        }
+        
+        // 设置超时处理
+        setTimeout(() => {
+          // 如果仍然显示加载状态，说明没有收到响应
+          if (document.getElementById('loadingIndicator').style.display === 'flex') {
+            showError('获取任务数据超时，请点击重试');
+          }
+        }, 8000); // 8秒超时
+        
+      } catch (error) {
+        console.error('获取任务数据过程中发生错误:', error);
+        showError('获取任务数据时发生错误，请重试');
+      }
+    };
+    
+    // 重试按钮点击事件
+    document.getElementById('retryButton').addEventListener('click', () => {
+      console.log('用户点击重试按钮');
+      fetchTaskData();
+    });
+    
+    // 添加任务ID确认事件监听
+    if (window.electronAPI && typeof window.electronAPI.onTaskIdConfirmation === 'function') {
+      window.electronAPI.onTaskIdConfirmation((event, data) => {
+        console.log('任务ID确认:', data);
+        // 如果接收到的任务ID与当前任务ID不同，更新并重新获取数据
+        if (data.taskId && data.taskId !== taskId) {
+          console.log('更新任务ID:', data.taskId);
+          window.history.replaceState({}, '', `?taskId=${data.taskId}`);
+          // 重新请求数据
+          fetchTaskData();
+        }
+      });
+    }
+    
+    // 添加任务数据响应事件监听（备用方式）
+    if (window.electronAPI && typeof window.electronAPI.onTaskDataResponse === 'function') {
+      window.electronAPI.onTaskDataResponse((event, data) => {
+        console.log('通过事件监听器收到任务数据:', data);
+        try {
+          if (data.taskData) {
+            handleTaskData(data.taskData);
+          } else {
+            handleTaskData(data);
+          }
+        } catch (error) {
+          console.error('处理响应事件数据失败:', error);
+          showError('处理任务数据失败');
+        }
+      });
+    }
+    
+    // 添加任务数据错误事件监听
+    if (window.electronAPI && typeof window.electronAPI.onTaskDataError === 'function') {
+      window.electronAPI.onTaskDataError((event, error) => {
+        console.error('任务数据错误事件:', error);
+        const errorMessage = error?.error || error?.message || '获取任务数据失败';
+        showError(errorMessage);
+      });
+    }
+    
+    // 初始化时请求任务数据
+    fetchTaskData();
+    
+    // 定期刷新任务数据
+    const refreshInterval = setInterval(fetchTaskData, 30000); // 每30秒刷新一次
+    
+    // 清理定时器和事件监听器
+    window.addEventListener('beforeunload', () => {
+      clearInterval(refreshInterval);
+      // 通知主进程悬浮窗已关闭
+      if (window.electronAPI && typeof window.electronAPI.notifyWindowClosed === 'function') {
+        try {
+          window.electronAPI.notifyWindowClosed(taskId);
+        } catch (error) {
+          console.error('通知窗口关闭失败:', error);
+        }
+      }
+    });
+  </script>
+</body>
+</html>

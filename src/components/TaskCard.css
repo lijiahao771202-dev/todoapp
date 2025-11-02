@@ -1,0 +1,1090 @@
+/* TaskCard.css - 任务卡片样式 - 优化液态玻璃效果和布局，支持长按拖动交互 */
+
+/* 任务卡片容器 - 水平布局优化 */
+.task-card-wrapper {
+  position: relative;
+  width: 300px;
+  flex-shrink: 0;
+  perspective: 1000px;
+  transition: transform 300ms ease-out;
+}
+
+/* 拖拽中的卡片样式 */
+.task-card-drag-preview {
+  position: fixed;
+  width: 300px;
+  z-index: 1000;
+  pointer-events: none;
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.25);
+  transition: none; /* 拖动时禁用过渡，确保实时跟随 */
+}
+
+/* 水平滚动容器 - 优化样式 */
+.task-scroll-container {
+  position: relative;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 20px 0;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(156, 163, 175, 0.5) transparent;
+  scroll-behavior: smooth;
+  -webkit-overflow-scrolling: touch; /* iOS滚动优化 */
+  -ms-overflow-style: none; /* IE/Edge隐藏滚动条 */
+}
+
+/* 隐藏WebKit滚动条但保持功能 */
+.task-scroll-container::-webkit-scrollbar {
+  height: 6px;
+}
+
+.task-scroll-container::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.task-scroll-container::-webkit-scrollbar-thumb {
+  background-color: rgba(156, 163, 175, 0.5);
+  border-radius: 3px;
+}
+
+.task-scroll-container::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(156, 163, 175, 0.8);
+}
+
+/* 卡片水平排列容器 */
+.task-cards-wrapper {
+  display: flex;
+  gap: 20px;
+  padding: 0 20px;
+  min-width: max-content;
+}
+
+/* 优化任务卡片在水平布局中的样式 - 移除边框，使用内层边框 */
+.task-card {
+  width: 300px;
+  min-height: auto;
+  height: auto;
+  background: transparent;
+  border-radius: 16px;
+  padding: 0;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  transition: all 300ms ease-out;
+  cursor: grab;
+}
+
+/* 拖动时禁用选择 */
+.task-card:active {
+  cursor: grabbing;
+  user-select: none;
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  -ms-user-select: none;
+}
+
+/* 移动端触摸优化 */
+@media (hover: none) and (pointer: coarse) {
+  .task-card {
+    transition: all 200ms ease-out;
+    /* 移动端优化的触摸反馈 */
+    -webkit-tap-highlight-color: transparent;
+  }
+  
+  .task-card:active {
+    transform: scale(0.98);
+  }
+}
+
+/* 卡片动画关键帧 - 用于位置变化 */
+@keyframes cardSlide {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(var(--slide-distance, 0px));
+  }
+}
+
+/* 应用卡片滑动动画 */
+.task-card.sliding {
+  animation: cardSlide 300ms ease-out forwards;
+}
+
+/* 流体背景容器基础样式 */
+.fluid-background-container {
+  pointer-events: none;
+}
+
+/* 任务卡片容器 - 优化整体布局 */
+.task-card {
+  background: transparent;
+  border-radius: 22px; /* 增加圆角，更符合iOS风格 */
+  padding: 1px;
+  transition: transform 0.3s ease, background-color 0.3s ease, box-shadow 0.3s ease;
+  overflow: hidden;
+  width: 100%;
+  box-sizing: border-box;
+  position: relative;
+  isolation: isolate;
+  margin-bottom: 16px;
+  cursor: pointer;
+  border: none; /* 移除外层边框，只保留内层边框 */
+}
+
+/* 连接按钮样式 - 玻璃拟态效果 */
+.connection-button {
+  background: rgba(255, 255, 255, 0.15);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 50%;
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  color: rgba(255, 255, 255, 0.8);
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  position: relative;
+  overflow: hidden;
+}
+
+.connection-button:hover:not(:disabled) {
+  background: rgba(59, 130, 246, 0.2);
+  border-color: rgba(59, 130, 246, 0.4);
+  color: rgba(59, 130, 246, 0.9);
+  transform: scale(1.1);
+  box-shadow: 0 4px 20px rgba(59, 130, 246, 0.3);
+}
+
+.connection-button:active:not(:disabled) {
+  transform: scale(0.95);
+  background: rgba(59, 130, 246, 0.25);
+}
+
+/* 任务卡片内部容器 - 液态玻璃效果增强 - 加深背景颜色 */
+
+
+
+
+
+
+
+/* 任务卡片内部容器 - 液态玻璃效果增强 - 加深背景颜色 */
+.tilted-card-inner {
+  background: rgba(255, 255, 255, 0.2); /* 稍微加深背景颜色 */
+  backdrop-filter: blur(18px); /* 增加模糊效果 */
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(255, 255, 255, 0.25); /* 更明显的边框 */
+  border-radius: 20px;
+  padding: 2px;
+  cursor: pointer;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  position: relative;
+  overflow: hidden;
+  margin: 0;
+  width: 100%; /* 完全填充容器 */
+  z-index: 2;
+  will-change: transform;
+}
+
+/* 液态玻璃效果增强 - 顶部高光 */
+.task-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: linear-gradient(90deg, 
+    transparent 0%, 
+    rgba(255, 255, 255, 0.8) 50%, 
+    transparent 100%);
+  pointer-events: none;
+}
+
+/* 内部容器 - 优化内容区域 */
+.task-card-content {
+  width: 100%;
+  padding: 22px; /* 增加内边距 */
+  border-radius: 18px;
+  transition: all 0.3s cubic-bezier(0.165, 0.84, 0.44, 1);
+  position: relative;
+  overflow: visible;
+  min-height: auto;
+  height: auto;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+
+/* 任务卡片悬浮效果 - 更优雅的过渡 */
+.task-card:hover {
+  transform: translateY(-3px);
+  background: rgba(255, 255, 255, 0.12);
+}
+
+/* 入场动画增强效果 */
+@keyframes cardAppear {
+  0% {
+    opacity: 0;
+    transform: scale(0.8) translateY(50px) rotate(-5deg);
+    filter: blur(10px);
+  }
+  50% {
+    opacity: 0.8;
+    transform: scale(1.05) translateY(-5px) rotate(2deg);
+    filter: blur(2px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0) rotate(0deg);
+    filter: blur(0px);
+  }
+}
+
+/* 入场动画类 */
+.task-card-appear {
+  animation: cardAppear 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+
+/* 液态玻璃凝聚效果 */
+.task-card.condensing::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 0;
+  height: 0;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.3) 0%, transparent 70%);
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  animation: condense 0.6s ease-out forwards;
+  z-index: 1;
+}
+
+@keyframes condense {
+  0% {
+    width: 0;
+    height: 0;
+    opacity: 0;
+  }
+  50% {
+    width: 200%;
+    height: 200%;
+    opacity: 0.6;
+  }
+  100% {
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+  }
+}
+
+/* 容器框变形动画 - 三阶段动画 */
+@keyframes containerTransform {
+  /* 阶段1: 变形 (0-0.3s) */
+  0% {
+    border-radius: 20px;
+    border-width: 1px;
+    border-color: rgba(255, 255, 255, 0.25);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+  }
+  37.5% {
+    border-radius: 25px;
+    border-width: 2px;
+    border-color: rgba(255, 255, 255, 0.4);
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+  }
+  
+  /* 阶段2: 分解 (0.3-0.6s) */
+  62.5% {
+    border-radius: 30px;
+    border-width: 3px;
+    border-color: rgba(255, 255, 255, 0.2);
+    box-shadow: 0 15px 40px rgba(0, 0, 0, 0.2);
+    backdrop-filter: blur(25px);
+    -webkit-backdrop-filter: blur(25px);
+    background: rgba(255, 255, 255, 0.15);
+  }
+  
+  /* 阶段3: 消失 (0.6-0.8s) */
+  87.5% {
+    border-radius: 50px;
+    border-width: 1px;
+    border-color: rgba(255, 255, 255, 0.1);
+    box-shadow: 0 0 0 rgba(0, 0, 0, 0);
+    backdrop-filter: blur(30px);
+    -webkit-backdrop-filter: blur(30px);
+    background: rgba(255, 255, 255, 0.05);
+  }
+  100% {
+    border-radius: 50px;
+    border-width: 0px;
+    border-color: rgba(255, 255, 255, 0);
+    box-shadow: 0 0 0 rgba(0, 0, 0, 0);
+    backdrop-filter: blur(35px);
+    -webkit-backdrop-filter: blur(35px);
+    background: rgba(255, 255, 255, 0);
+  }
+}
+
+/* 光晕扩散动画 */
+@keyframes glowExpansion {
+  0% {
+    box-shadow: 
+      0 0 0 rgba(255, 255, 255, 0),
+      0 4px 12px rgba(0, 0, 0, 0.1);
+  }
+  50% {
+    box-shadow: 
+      0 0 30px rgba(255, 255, 255, 0.2),
+      0 8px 25px rgba(0, 0, 0, 0.15);
+  }
+  100% {
+    box-shadow: 
+      0 0 60px rgba(255, 255, 255, 0.4),
+      0 15px 40px rgba(0, 0, 0, 0.2);
+  }
+}
+
+/* 边缘闪烁效果 */
+@keyframes edgeFlicker {
+  0%, 100% {
+    border-color: rgba(255, 255, 255, 0.25);
+  }
+  25% {
+    border-color: rgba(255, 255, 255, 0.5);
+  }
+  50% {
+    border-color: rgba(255, 255, 255, 0.8);
+  }
+  75% {
+    border-color: rgba(255, 255, 255, 0.6);
+  }
+}
+
+/* 任务卡片消失动画类 - 应用三阶段动画 */
+.task-card.disappearing {
+  animation: containerTransform 0.8s cubic-bezier(0.32, 0, 0.67, 0) forwards;
+}
+
+.task-card.disappearing .tilted-card-inner {
+  animation: glowExpansion 0.8s ease-out forwards,
+             edgeFlicker 0.8s ease-out forwards;
+}
+
+/* 内层容器同步动画 - 增强液态玻璃效果 */
+.task-card.disappearing .task-card-content {
+  transition: all 0.8s cubic-bezier(0.32, 0, 0.67, 0);
+  backdrop-filter: blur(25px);
+  -webkit-backdrop-filter: blur(25px);
+  background: rgba(255, 255, 255, 0.15);
+}
+
+/* 任务卡片内容扩展样式 - 完全透明，避免额外框 */
+.task-card-expanded-content {
+  width: 100%;
+  background-color: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  height: auto;
+  overflow: hidden;
+}
+
+/* 移动端适配 - 优化小屏幕显示 */
+@media (max-width: 640px) {
+  .task-card {
+    margin: 8px 0;
+  }
+  
+  .task-card-content {
+    padding: 16px;
+    min-height: auto;
+  }
+  
+  .tilted-card-inner {
+    border-radius: 16px;
+  }
+}
+
+
+/* 展开内容区域样式 - 液态玻璃效果 - 整合到卡片内部 */
+.task-card-expanded-content {
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border-radius: 0 0 12px 12px; /* 与卡片主体无缝衔接 */
+  padding: 0 16px 12px 16px;
+  margin-top: 0; /* 移除顶部间距 */
+  border: none; /* 移除所有边框 */
+  box-shadow: none;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  width: 100%; /* 使用全宽 */
+  position: relative;
+  box-sizing: border-box;
+}
+
+/* 移除展开内容区域悬浮效果 */
+
+/* 增强的过渡动画效果 */
+.task-card {
+  transition-property: background-color, transform;
+}
+
+/* 优先级切换动画 - 增强版，更流畅的颜色过渡 */
+.task-card.priority-changing {
+  animation: priorityChange 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+  position: relative;
+  overflow: hidden;
+}
+
+.task-card.priority-changing::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: linear-gradient(
+    45deg,
+    rgba(255, 255, 255, 0.1) 0%,
+    rgba(255, 255, 255, 0.2) 50%,
+    rgba(255, 255, 255, 0.1) 100%
+  );
+  animation: shimmerEffect 0.8s ease-out;
+  z-index: 2;
+  pointer-events: none;
+}
+
+@keyframes priorityChange {
+  0% {
+    transform: scale(1) translateY(0);
+    opacity: 1;
+  }
+  20% {
+    transform: scale(1.02) translateY(-1px);
+    opacity: 0.95;
+  }
+  40% {
+    transform: scale(0.98) translateY(0);
+    opacity: 0.9;
+  }
+  60% {
+    transform: scale(1.01) translateY(-0.5px);
+    opacity: 0.92;
+  }
+  80% {
+    transform: scale(0.99) translateY(0);
+    opacity: 0.98;
+  }
+  100% {
+    transform: scale(1) translateY(0);
+    opacity: 1;
+  }
+}
+
+@keyframes shimmerEffect {
+  0% {
+    transform: translateX(-100%) translateY(-100%);
+    opacity: 0;
+  }
+  50% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(100%) translateY(100%);
+    opacity: 0;
+  }
+}
+
+/* 添加子任务按钮和表单样式 - 优化交互 */
+.add-subtask-button {
+  width: 100%;
+  padding: 12px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px dashed rgba(255, 255, 255, 0.3);
+  border-radius: 8px;
+  color: white;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: all 0.2s ease;
+  margin-top: 12px;
+}
+
+.add-subtask-button:hover {
+  background: rgba(255, 255, 255, 0.15);
+  border-color: rgba(255, 255, 255, 0.5);
+  transform: translateY(-1px);
+}
+
+/* 任务卡片按钮组样式 - 优雅的布局和间距 */
+.task-card-actions {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-shrink: 0;
+  margin: 0;
+  padding: 0;
+}
+
+/* 任务卡片操作按钮通用样式 - 圆形液态玻璃效果 */
+.task-action-button {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-size: 16px;
+  font-weight: bold;
+  color: white;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  position: relative;
+  overflow: hidden;
+  flex-shrink: 0;
+  box-sizing: border-box;
+}
+
+/* 任务卡片操作按钮伪元素 - 添加内部光晕效果 */
+.task-action-button::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 60%;
+  height: 60%;
+  background: rgba(255, 255, 255, 0.2);
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+/* 快速添加按钮样式 - 全橙色设计 */
+.quick-add-button {
+  background: rgba(255, 152, 0, 0.7); /* 橙色背景 */
+  color: white; /* 白色+号，确保高对比度 */
+  border: none;
+  border-radius: 50%;
+  width: 36px;
+  height: 36px;
+  font-size: 22px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  font-weight: 600;
+  /* 增强视觉效果的内阴影 */
+  box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.3),
+              0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+.quick-add-button:hover {
+  background: rgba(255, 152, 0, 0.9); /* 悬浮时橙色更深 */
+  box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.4),
+              0 4px 12px rgba(255, 152, 0, 0.5); /* 橙色阴影 */
+  transform: translateY(-1px);
+}
+
+.quick-add-button:active {
+  transform: translateY(0);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.2),
+              0 1px 2px rgba(0, 0, 0, 0.1);
+  background: rgba(245, 124, 0, 0.8); /* 点击时橙色更深 */
+}
+
+/* 展开/折叠按钮样式 */
+.expand-button {
+  background: rgba(255, 255, 255, 0.2);
+  color: rgba(51, 51, 51, 0.85);
+  font-size: 14px;
+}
+
+.expand-button:hover {
+  background: rgba(255, 255, 255, 0.3);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+/* 删除按钮样式 */
+.delete-button {
+  background: rgba(255, 87, 87, 0.7);
+  font-size: 20px;
+  line-height: 1;
+}
+
+.delete-button:hover {
+  background: rgba(255, 87, 87, 0.9);
+  box-shadow: 0 4px 12px rgba(255, 87, 87, 0.4);
+}
+
+/* 悬浮窗按钮样式 - 紫色玻璃态效果 */
+.floating-window-button {
+  background: rgba(156, 39, 176, 0.7);
+  color: white;
+  border: none;
+  border-radius: 50%;
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  position: relative;
+  overflow: hidden;
+  box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.2), 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.floating-window-button:hover {
+  background: rgba(156, 39, 176, 0.9);
+  box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.3), 0 4px 12px rgba(156, 39, 176, 0.5);
+  transform: translateY(-1px);
+}
+
+.floating-window-button:active {
+  transform: translateY(0);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.2), 0 1px 2px rgba(0, 0, 0, 0.1);
+  background: rgba(123, 31, 162, 0.8);
+}
+
+.floating-window-button svg {
+  width: 14px;
+  height: 14px;
+  stroke: white;
+  stroke-width: 2;
+  fill: none;
+}
+
+/* 截止日期按钮样式 - 与现有按钮匹配 */
+.due-date-button {
+  background: rgba(255, 255, 255, 0.2);
+  color: rgba(51, 51, 51, 0.85);
+  position: relative;
+  overflow: hidden;
+  box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.2), 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.due-date-button:hover {
+  background: rgba(255, 255, 255, 0.3);
+  box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.3), 0 4px 12px rgba(0, 0, 0, 0.1);
+  transform: translateY(-1px);
+}
+
+/* 移动端优化 - 按钮间距略微缩小 */
+@media (max-width: 640px) {
+  .task-card-actions {
+    gap: 8px;
+  }
+  
+  .task-action-button {
+    width: 32px;
+    height: 32px;
+    font-size: 16px;
+  }
+}
+
+/* 任务标题和优先级标签布局 */
+.task-title-wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+}
+
+.title-priority-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+/* 任务卡片优先级样式 - 增强颜色过渡动画 */
+.task-card.priority-high {
+  background: rgba(255, 87, 87, 0.08);
+  transition: background-color 0.6s cubic-bezier(0.4, 0, 0.2, 1), 
+              box-shadow 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.task-card.priority-normal {
+  background: rgba(64, 169, 255, 0.08);
+  transition: background-color 0.6s cubic-bezier(0.4, 0, 0.2, 1), 
+              box-shadow 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.task-card.priority-low {
+  background: rgba(76, 175, 80, 0.08);
+  transition: background-color 0.6s cubic-bezier(0.4, 0, 0.2, 1), 
+              box-shadow 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.task-card.priority-urgent {
+  background: rgba(156, 39, 176, 0.08); /* 紫色优先级 */
+  transition: background-color 0.6s cubic-bezier(0.4, 0, 0.2, 1), 
+              box-shadow 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.task-card.task-completed {
+  background: rgba(158, 158, 158, 0.1);
+  opacity: 0.9;
+}
+
+/* 优先级标签样式 - 移除文字，仅保留颜色标识 */
+.priority-badge {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  opacity: 0.8;
+}
+
+.priority-badge.priority-high {
+  background-color: #f44336;
+}
+
+.priority-badge.priority-normal {
+  background-color: #2196f3;
+}
+
+.priority-badge.priority-low {
+  background-color: #4caf50;
+}
+
+.priority-badge.priority-urgent {
+  background-color: #9c27b0; /* 紫色优先级 */
+}
+
+/* 圆环进度条容器 */
+.circular-progress-container {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin-top: 8px;
+  width: 100%;
+}
+
+/* 圆环进度条主容器 */
+.circular-progress {
+  position: relative;
+  width: 40px;
+  height: 40px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+/* 圆环SVG容器 */
+.circular-progress-svg {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+/* 圆环背景 */
+.progress-ring-bg {
+  stroke: rgba(255, 255, 255, 0.2);
+  stroke-width: 2;
+}
+
+/* 进度圆环 */
+.progress-ring-fill {
+  stroke-linecap: round;
+  transition: stroke 0.3s ease;
+}
+
+/* 线性进度条容器 */
+.progress-bar-container {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 120px;
+}
+
+/* 进度条背景 */
+.progress-bar-bg {
+  width: 45px;
+  height: 8px;
+  background-color: rgba(100, 181, 246, 0.2);
+  border-radius: 4px;
+  overflow: hidden;
+  position: relative;
+}
+
+/* 进度条填充 */
+.progress-bar-fill {
+  height: 100%;
+  background-color: #64B5F6;
+  border-radius: 4px;
+  position: relative;
+  overflow: hidden;
+  /* 确保进度条在任何长度下都有圆角 */
+  border-top-right-radius: 4px;
+  border-bottom-right-radius: 4px;
+}
+
+/* 进度条渐变效果 - 重新设计实现真正平滑的无缝循环动画 */
+.progress-gradient {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 400%; /* 使用更宽的渐变带确保平滑循环 */
+  height: 100%;
+  /* 使用纯色值而非rgba，避免透明度对过渡的影响 */
+  background: linear-gradient(
+    90deg,
+    #64B5F6,   /* 蓝色开始 */
+    #42A5F5,   /* 浅蓝色 */
+    #FF9800,   /* 橙色 */
+    #E91E63,   /* 粉色 */
+    #9C27B0,   /* 紫色 */
+    #673AB7,   /* 深紫色 */
+    #4CAF50,   /* 绿色 */
+    #CDDC39,   /* 黄绿色 */
+    #64B5F6,   /* 回到蓝色，形成一个完整循环 */
+    #42A5F5,   /* 重复相同的颜色序列确保无缝过渡 */
+    #FF9800,
+    #E91E63,
+    #9C27B0,
+    #673AB7,
+    #4CAF50,
+    #CDDC39,
+    #64B5F6    /* 最终回到蓝色结束 */
+  );
+  animation: flow-animation 10s infinite linear; /* 稍慢的速度使过渡更自然 */
+  animation-play-state: running;
+  /* 优化性能和动画稳定性 */
+  will-change: transform;
+  transform: translateZ(0); /* 启用硬件加速 */
+  z-index: 1;
+  opacity: 0.8;
+}
+
+/* 进度百分比文本 */
+.progress-text {
+  font-size: 12px;
+  font-weight: 500;
+  color: #374151;
+  min-width: 35px;
+  text-align: right;
+}
+
+/* 流动动画效果 - 重新实现真正无缝循环 */
+@keyframes flow-animation {
+  0% {
+    transform: translateX(-75%); /* 让起始位置显示在可视区域中间部分 */
+  }
+  100% {
+    transform: translateX(-25%); /* 结束位置与起始位置的颜色序列完全一致 */
+  }
+}
+
+/* 百分比文本 */
+.progress-percentage {
+  position: relative;
+  font-size: 11px;
+  font-weight: 600;
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+  z-index: 1;
+}
+
+/* 任务完成按钮样式 - 苹果风格 */
+.task-checkbox {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 2px solid rgba(76, 175, 80, 0.7);
+  background: rgba(255, 255, 255, 0.9);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  overflow: hidden;
+  flex-shrink: 0;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+/* 任务完成状态下的按钮样式 */
+.task-checkbox.completed {
+  background: linear-gradient(135deg, #4CAF50, #45a049);
+  border-color: #4CAF50;
+  animation: checkmark-bg-pulse 0.6s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+/* 添加额外的背景过渡层，实现更平滑的颜色过渡 */
+.task-checkbox::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: linear-gradient(135deg, #4CAF50, #45a049);
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  z-index: 0;
+}
+
+.task-checkbox.completed::before {
+  opacity: 1;
+}
+
+/* 添加高光效果增强立体感 */
+.task-checkbox::after {
+  content: '';
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  width: 16px;
+  height: 16px;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.8) 0%, rgba(255, 255, 255, 0) 70%);
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* 对勾符号基础样式 */
+.check-mark {
+  color: #fff;
+  font-size: 16px;
+  font-weight: bold;
+  position: relative;
+  z-index: 2;
+  display: block;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+  line-height: 1;
+}
+
+/* 背景脉冲缩放动画 - 优化的苹果风格效果 */
+@keyframes checkmark-bg-pulse {
+  0% {
+    transform: scale(1);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  }
+  40% {
+    transform: scale(1.15);
+    box-shadow: 0 5px 25px rgba(76, 175, 80, 0.5);
+  }
+  60% {
+    transform: scale(1.05);
+  }
+  100% {
+    transform: scale(1);
+    box-shadow: 0 2px 8px rgba(76, 175, 80, 0.4);
+  }
+}
+
+/* 对勾符号内部渐变效果 - 增强层次感 */
+.check-mark::before {
+  content: '';
+  position: absolute;
+  top: -2px;
+  left: -2px;
+  right: -2px;
+  bottom: -2px;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.4) 0%, rgba(255, 255, 255, 0) 60%);
+  border-radius: 50%;
+  pointer-events: none;
+  opacity: 0.7;
+  mix-blend-mode: overlay;
+}
+
+/* 悬浮状态增强 */
+.task-checkbox:hover:not(.completed) {
+  border-color: #4CAF50;
+  background: rgba(255, 255, 255, 0.8);
+  transform: scale(1.05);
+}
+
+/* 点击时的按下效果 */
+.task-checkbox:active:not(.completed) {
+  transform: scale(0.95);
+  background: rgba(255, 255, 255, 0.7);
+}
+
+/* 液态玻璃效果增强 - 内发光 */
+.task-checkbox.completed::after {
+  content: '';
+  position: absolute;
+  top: -5px;
+  left: -5px;
+  right: -5px;
+  bottom: -5px;
+  background: radial-gradient(circle at center, rgba(76, 175, 80, 0.4) 0%, rgba(76, 175, 80, 0) 70%);
+  border-radius: 50%;
+  z-index: 1;
+  animation: checkmark-glow 0.8s ease-out;
+}
+
+/* 确保动画流畅性 */
+.task-checkbox, .check-mark {
+  will-change: transform, opacity, box-shadow;
+}
+
+/* 移动端适配 */
+@media (max-width: 640px) {
+  .task-checkbox {
+    width: 20px;
+    height: 20px;
+  }
+  
+  .check-mark {
+    font-size: 14px;
+  }
+}
+
+/* 子任务表单样式优化 - 移除多余的框 */
+.add-subtask-form {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  margin: 8px 0 0 0;
+  padding: 0;
+  background: transparent;
+  border: none;
+}
+
+.subtask-input {
+  flex: 1;
+  padding: 8px 12px;
+  background: transparent;
+  border: none;
+  border-radius: 8px;
+  color: inherit;
+  font-size: 14px;
+  outline: none;
+  transition: all 0.2s ease;
+  box-shadow: none;
+}
+
+.subtask-input:focus {
+  background: rgba(255, 255, 255, 0.1);
+  box-shadow: none;
+}
+
+/* 优化子任务列表与上方的间距 */
+.subtask-list {
+  margin-top: 16px;
+}

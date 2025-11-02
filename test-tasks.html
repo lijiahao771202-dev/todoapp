@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>测试任务数据</title>
+</head>
+<body>
+    <h1>测试任务数据</h1>
+    <button onclick="addTestTasks()">添加测试任务</button>
+    <button onclick="clearTasks()">清空任务</button>
+    <button onclick="viewTasks()">查看任务</button>
+    <div id="output"></div>
+
+    <script>
+        function addTestTasks() {
+            const testTasks = [
+                {
+                    id: '1',
+                    title: '测试任务 1',
+                    completed: false,
+                    createdAt: new Date().toISOString(),
+                    subTasks: [],
+                    priority: 'normal'
+                },
+                {
+                    id: '2', 
+                    title: '测试任务 2',
+                    completed: false,
+                    createdAt: new Date().toISOString(),
+                    subTasks: [],
+                    priority: 'normal'
+                },
+                {
+                    id: '3',
+                    title: '测试任务 3', 
+                    completed: false,
+                    createdAt: new Date().toISOString(),
+                    subTasks: [],
+                    priority: 'normal'
+                }
+            ];
+            
+            localStorage.setItem('todoTasks', JSON.stringify(testTasks));
+            document.getElementById('output').innerHTML = '<p style="color: green;">测试任务已添加！</p>';
+        }
+
+        function clearTasks() {
+            localStorage.removeItem('todoTasks');
+            document.getElementById('output').innerHTML = '<p style="color: red;">任务已清空！</p>';
+        }
+
+        function viewTasks() {
+            const tasks = localStorage.getItem('todoTasks');
+            document.getElementById('output').innerHTML = '<pre>' + (tasks || '无任务数据') + '</pre>';
+        }
+    </script>
+</body>
+</html>

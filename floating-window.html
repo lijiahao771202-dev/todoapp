@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>任务悬浮窗</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+      background: rgba(255, 255, 255, 0.2);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      color: #333;
+      overflow: hidden;
+      user-select: none;
+    }
+
+    .floating-container {
+      width: 100%;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      border-radius: 12px;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* 窗口控制按钮 */
+    .window-controls {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      display: flex;
+      gap: 6px;
+      z-index: 10;
+    }
+
+    .window-btn {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      border: none;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      background: rgba(255, 255, 255, 0.3);
+      color: #666;
+      transition: all 0.2s ease;
+    }
+
+    .window-btn:hover {
+      background: rgba(255, 255, 255, 0.5);
+      transform: scale(1.1);
+    }
+
+    .close-btn:hover {
+      background: #ff5f56;
+      color: white;
+    }
+
+    /* 任务内容区域 */
+    .task-content {
+      flex: 1;
+      padding: 40px 20px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+    }
+
+    .task-title {
+      font-size: 16px;
+      font-weight: 600;
+      color: #333;
+      word-break: break-word;
+      line-height: 1.4;
+    }
+
+    .task-info {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: #666;
+    }
+
+    /* 进度条 */
+    .progress-container {
+      width: 100%;
+      height: 6px;
+      background: rgba(255, 255, 255, 0.3);
+      border-radius: 3px;
+      overflow: hidden;
+    }
+
+    .progress-bar {
+      height: 100%;
+      background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+      border-radius: 3px;
+      transition: width 0.3s ease;
+    }
+
+    /* 优先级指示器 */
+    .priority-indicator {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #4caf50;
+    }
+
+    .priority-low { background: #4caf50; }
+    .priority-normal { background: #2196f3; }
+    .priority-high { background: #ff9800; }
+    .priority-urgent { background: #f44336; }
+
+    /* 动画效果 */
+    @keyframes pulse {
+      0% { opacity: 0.8; }
+      50% { opacity: 1; }
+      100% { opacity: 0.8; }
+    }
+
+    .pulse {
+      animation: pulse 2s infinite;
+    }
+
+    /* 移动效果 */
+    .draggable {
+      -webkit-app-region: drag;
+      height: 100%;
+      width: 100%;
+      position: absolute;
+      top: 0;
+      left: 0;
+      z-index: 5;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="floating-container">
+    <!-- 可拖动区域 -->
+    <div class="draggable"></div>
+    
+    <!-- 窗口控制按钮 -->
+    <div class="window-controls">
+      <button class="window-btn close-btn" title="关闭悬浮窗">×</button>
+    </div>
+    
+    <!-- 任务内容 -->
+    <div class="task-content">
+      <h3 class="task-title" id="task-title">任务数据加载中...</h3>
+      
+      <div class="progress-container">
+        <div class="progress-bar" id="progress-bar" style="width: 0%"></div>
+      </div>
+      
+      <div class="task-info">
+        <span id="task-id">ID: --</span>
+        <span class="priority-indicator" id="priority-indicator"></span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // 从Electron渲染器进程获取ipcRenderer
+    const { ipcRenderer } = require('electron');
+    
+    // 解析URL参数获取任务ID
+    const urlParams = new URLSearchParams(window.location.search);
+    const taskId = urlParams.get('taskId');
+    
+    // 任务数据
+    let taskData = {
+      id: taskId || '',
+      title: '加载中...',
+      content: '',
+      completed: false,
+      time: '',
+      progress: 0,
+      priority: 'normal',
+      subtasks: []
+    };
+    
+    // 显示任务ID
+    document.getElementById('task-id').textContent = `ID: ${taskId}`;
+    
+    // 窗口控制函数
+    function closeWindow() {
+      ipcRenderer.send('close-floating-window');
+    }
+    
+    // 更新任务UI
+    function updateTaskUI() {
+      const taskTitle = document.getElementById('task-title');
+      const progressBar = document.getElementById('progress-bar');
+      const priorityIndicator = document.getElementById('priority-indicator');
+      
+      if (taskTitle) taskTitle.textContent = taskData.title || '无标题任务';
+      
+      // 更新进度条
+      if (progressBar) {
+        progressBar.style.width = `${taskData.progress || 0}%`;
+      }
+      
+      // 更新优先级指示器
+      if (priorityIndicator) {
+        priorityIndicator.className = 'priority-indicator';
+        if (taskData.priority === 'high') {
+          priorityIndicator.classList.add('priority-high');
+        } else if (taskData.priority === 'low') {
+          priorityIndicator.classList.add('priority-low');
+        } else if (taskData.priority === 'urgent') {
+          priorityIndicator.classList.add('priority-urgent');
+        } else {
+          priorityIndicator.classList.add('priority-normal');
+        }
+      }
+    }
+    
+    // 更新任务进度
+    function updateProgress() {
+      if (taskData.subtasks && taskData.subtasks.length > 0) {
+        const completedCount = taskData.subtasks.filter(st => st.completed).length;
+        taskData.progress = Math.floor((completedCount / taskData.subtasks.length) * 100);
+      }
+      updateTaskUI();
+    }
+    
+    // 标记任务完成
+    function markTaskComplete() {
+      taskData.completed = true;
+      updateTaskUI();
+      
+      // 发送更新到主窗口，包含taskId
+      if (taskData.id) {
+        ipcRenderer.send('toggle-task-complete', taskId);
+      }
+    }
+    
+    // 加载任务数据
+    async function loadTaskData() {
+      try {
+        // 使用ipcRenderer替代window.electronAPI
+        ipcRenderer.send('get-task-data', taskId);
+      } catch (error) {
+        console.error('加载任务数据失败:', error);
+        document.getElementById('task-title').textContent = '加载失败';
+      }
+    }
+    
+    // 关闭按钮事件
+    document.querySelector('.close-btn').addEventListener('click', closeWindow);
+    
+    // 初始化
+    document.addEventListener('DOMContentLoaded', () => {
+      // 允许拖动窗口 - 使用IPC通信方式实现
+      const draggableArea = document.querySelector('.draggable');
+      if (draggableArea) {
+        draggableArea.addEventListener('mousedown', (e) => {
+          ipcRenderer.send('start-drag-window');
+        });
+      }
+      
+      // 监听任务数据更新（支持新格式）
+      ipcRenderer.on('update-task-data', (event, data) => {
+        // 处理新的数据格式 {taskId, taskData}
+        if (data.taskData) {
+          taskData = { ...taskData, ...data.taskData };
+        } else {
+          // 兼容旧格式
+          taskData = { ...taskData, ...data };
+        }
+        updateTaskUI();
+      });
+      
+      // 监听任务数据响应
+      ipcRenderer.on('task-data-response', (event, data) => {
+        if (data && data.taskData) {
+          taskData = { ...taskData, ...data.taskData };
+          updateTaskUI();
+        }
+      });
+      
+      // 初始加载任务数据
+      loadTaskData();
+    });
+  </script>
+</body>
+</html>
